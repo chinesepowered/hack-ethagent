@@ -1,0 +1,6 @@
+packages:
+  - contracts
+  - agents
+  - web
+onlyBuiltDependencies:
+  - esbuild

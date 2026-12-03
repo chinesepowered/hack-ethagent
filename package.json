@@ -1,0 +1,22 @@
+{
+  "name": "capyguard",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CapyGuard: an AI liquidation-guardian crew that can only help you. Hedera + ENSv2 + Bloxchain.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "contracts:test": "pnpm --filter @capyguard/contracts test",
+    "agents:test": "pnpm --filter @capyguard/agents test",
+    "web:dev": "pnpm --filter @capyguard/web dev",
+    "web:build": "pnpm --filter @capyguard/web build",
+    "crew": "pnpm --filter @capyguard/agents crew",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.6.0"
+  }
+}
