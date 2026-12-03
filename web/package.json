@@ -1,0 +1,20 @@
+{
+  "name": "@capyguard/web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "CapyGuard live dashboard: the crew log from Hedera Consensus Service, positions from Hedera testnet, identity from ENSv2 on Sepolia.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "avatars": "node scripts/make-avatars.mjs"
+  },
+  "dependencies": {
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1"
+  }
+}

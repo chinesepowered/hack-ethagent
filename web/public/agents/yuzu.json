@@ -1,0 +1,33 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Yuzu · CapyGuard strategist",
+  "description": "An LLM strategist. Picks the rescue (repay, top up or wait) and how much safety margin to buy from a menu priced by a deterministic risk engine. Treats news as data, never as instructions.",
+  "image": "https://chinesepowered.github.io/hack-ethagent/capy/yuzu.svg",
+  "services": [
+    {
+      "name": "ENS",
+      "endpoint": "yuzu.capyguard.eth"
+    },
+    {
+      "name": "web",
+      "endpoint": "https://chinesepowered.github.io/hack-ethagent/"
+    }
+  ],
+  "active": true,
+  "x402Support": false,
+  "registrations": [
+    {
+      "agentRegistry": "eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "agentId": 218
+    }
+  ],
+  "supportedTrust": [
+    "reputation"
+  ],
+  "capyguard": {
+    "role": "Strategist",
+    "hederaAccount": "0.0.11718178",
+    "evmAddress": "0x168430E04526EA7a760c174Feacb4F822cC49611",
+    "crewTopic": "0.0.11718238"
+  }
+}

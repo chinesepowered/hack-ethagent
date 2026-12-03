@@ -1,0 +1,40 @@
+{
+  "network": {
+    "name": "Sepolia",
+    "chainId": 11155111
+  },
+  "ens": {
+    "subregistry": "0x27fcb796587930904c3B28392f3c96800e07a6cE",
+    "parent": {
+      "name": "capyguard.eth",
+      "resolver": "0x7B22D63DCb9F75e8FFC1bDeDdD442c6D9bE0B8fE",
+      "secret": "0x4641df3603b5abdf3f677bfc8e04727b91fae9c9e753c1b516b56dbbfd373381",
+      "commitTx": "https://sepolia.etherscan.io/tx/0x367efb17027269f5de3f4517dbdd5efd85ddfc547b7d0216f123bd034bd81396",
+      "registerTx": "https://sepolia.etherscan.io/tx/0x9ea7d23ab021990a0660ded50f66aefa367dee4ed61a448023e390d3ad2886cc",
+      "setParentTx": "https://sepolia.etherscan.io/tx/0x4eaf03525bff84957900d8faf2cd3d8ea0237abf4c9730de0c0775ccee69ff3d"
+    },
+    "agents": {
+      "mochi": {
+        "name": "mochi.capyguard.eth",
+        "resolver": "0x9857Fe3D2d706005bf0C1c4A4Fb2dea1d1E19104",
+        "agentId": 217,
+        "registerTx": "https://sepolia.etherscan.io/tx/0xda90f56e0f05bbc95ff708cb1571ec9a759b32359f8e457fa4a95afa1693cd31",
+        "grantStatusTx": "https://sepolia.etherscan.io/tx/0xac8b04d367be67be25b70ccf0f109be19b45ebea31ffcf76ed92582bb58e5252"
+      },
+      "yuzu": {
+        "name": "yuzu.capyguard.eth",
+        "resolver": "0x43b918d2446983F075bE1429f26c994Bd958BC31",
+        "agentId": 218,
+        "registerTx": "https://sepolia.etherscan.io/tx/0xbaae3c2602132336631df593917bbb4b87ef084bc4f7d5c4841718a345ae0d0f",
+        "grantStatusTx": "https://sepolia.etherscan.io/tx/0xbd39348affd14596e760cacb02fa63d173f5d9f81150a6df2b39933606550144"
+      },
+      "matcha": {
+        "name": "matcha.capyguard.eth",
+        "resolver": "0x96e907523b31dc0b59277286e9bc5d64F38A75d9",
+        "agentId": 219,
+        "registerTx": "https://sepolia.etherscan.io/tx/0xaeecf59f063cc330fc301307bc2fa0deb396948650948b35616a1f2188d4d5fb",
+        "grantStatusTx": "https://sepolia.etherscan.io/tx/0xb8a0228feebbe9d36498f7a97cb0d6037fb327052e134a035307b16ea75488a8"
+      }
+    }
+  }
+}

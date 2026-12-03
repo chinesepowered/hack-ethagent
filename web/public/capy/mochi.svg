@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs><clipPath id="c"><circle cx="100" cy="100" r="98"/></clipPath></defs>
+  <g clip-path="url(#c)">
+  <circle cx="100" cy="100" r="98" fill="#F8D3DC"/>
+  <ellipse cx="100" cy="188" rx="78" ry="34" fill="#8E5E3D"/>
+  <ellipse cx="58" cy="58" rx="13" ry="11" fill="#8E5E3D"/>
+  <ellipse cx="142" cy="58" rx="13" ry="11" fill="#8E5E3D"/>
+  <rect x="42" y="52" width="116" height="110" rx="46" fill="#B07A52"/>
+  <ellipse cx="100" cy="134" rx="44" ry="27" fill="#9A6845"/>
+  <ellipse cx="86" cy="126" rx="5" ry="3.6" fill="#3B2416"/>
+  <ellipse cx="114" cy="126" rx="5" ry="3.6" fill="#3B2416"/>
+  <path d="M90 142 q10 7 20 0" stroke="#3B2416" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <circle cx="77" cy="96" r="6.5" fill="#3B2416"/><circle cx="123" cy="96" r="6.5" fill="#3B2416"/>
+         <circle cx="79" cy="94" r="2" fill="#fff"/><circle cx="125" cy="94" r="2" fill="#fff"/>
+  <ellipse cx="62" cy="114" rx="9" ry="5.5" fill="#E89A8C" opacity=".65"/>
+  <ellipse cx="138" cy="114" rx="9" ry="5.5" fill="#E89A8C" opacity=".65"/>
+  
+  </g>
+  
+  <line x1="70" y1="10" x2="132" y2="56" stroke="#C99A5B" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="84" cy="22" r="12" fill="#F4A6B8"/><circle cx="101" cy="35" r="12" fill="#FFFDF7" stroke="#EADFCB" stroke-width="2"/><circle cx="118" cy="48" r="12" fill="#A8D08D"/>
+</svg>

@@ -1,0 +1,33 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Mochi · CapyGuard sentinel",
+  "description": "Watches HBAR/USD, every borrower's health factor and the crypto news wire. Reports the price to CapyOracle on Hedera and raises the alarm before anyone panics.",
+  "image": "https://chinesepowered.github.io/hack-ethagent/capy/mochi.svg",
+  "services": [
+    {
+      "name": "ENS",
+      "endpoint": "mochi.capyguard.eth"
+    },
+    {
+      "name": "web",
+      "endpoint": "https://chinesepowered.github.io/hack-ethagent/"
+    }
+  ],
+  "active": true,
+  "x402Support": false,
+  "registrations": [
+    {
+      "agentRegistry": "eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "agentId": 217
+    }
+  ],
+  "supportedTrust": [
+    "reputation"
+  ],
+  "capyguard": {
+    "role": "Sentinel",
+    "hederaAccount": "0.0.11718177",
+    "evmAddress": "0xa5346cf67af08472980f80EdBE41fb96549B1F74",
+    "crewTopic": "0.0.11718238"
+  }
+}

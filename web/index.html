@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>CapyGuard · Markets panic. Capybaras don't.</title>
+    <meta name="description" content="An AI liquidation-guardian crew that can only help you. Hedera + ENSv2 + Bloxchain." />
+  </head>
+  <body>
+    <header class="hero">
+      <img class="hero-mascot" src="./capy/capyguard.svg" alt="CapyGuard mascot: a calm capybara with a yuzu on its head, relaxing in a hot spring" />
+      <div class="hero-copy">
+        <h1>CapyGuard</h1>
+        <p class="tagline">Markets panic. Capybaras don't.</p>
+        <p class="pitch">
+          A crew of AI agents that protects DeFi borrowers from liquidation on <b>Hedera</b>, under permissions designed so
+          it can <b>only ever help</b>: repay your debt or add to your collateral, never withdraw. Every decision is reasoned in
+          public on the <b>Hedera Consensus Service</b>; every agent is verifiable by its <b>ENS</b> name.
+        </p>
+        <div class="chips">
+          <span class="chip hedera">Hedera testnet</span>
+          <span class="chip ens">ENSv2 · Sepolia</span>
+          <span class="chip blox">Bloxchain · Sepolia</span>
+          <span class="chip erc">ERC-8004 identities</span>
+        </div>
+      </div>
+      <div class="price-card" id="price"></div>
+    </header>
+
+    <main>
+      <section>
+        <h2><span class="num">1</span> Two borrowers, one guardian</h2>
+        <p class="lede">Alice and Bob opened identical loans on a Hedera lending market. Only Alice hired the crew.</p>
+        <div class="grid positions" id="positions"></div>
+      </section>
+
+      <section>
+        <h2><span class="num">2</span> The crew thinks out loud, on Hedera</h2>
+        <p class="lede">
+          Every observation, plan, ruling and rescue is a message on HCS topic <a id="topic-link" target="_blank" rel="noopener"></a>.
+          Only crew keys can post. Each on-chain rescue carries the sequence number of the message that justified it.
+        </p>
+        <div class="crew-legend" id="crew-legend"></div>
+        <ol class="feed" id="feed"></ol>
+      </section>
+
+      <section>
+        <h2><span class="num">3</span> Verify an agent by its name</h2>
+        <p class="lede">
+          Names live in ENSv2 on Sepolia. Each check below is computed live in your browser from Sepolia and Hedera, with no
+          trusted server in between.
+        </p>
+        <form class="verify-form" id="verify-form">
+          <input id="verify-input" value="matcha.capyguard.eth" spellcheck="false" autocomplete="off" />
+          <button type="submit">Verify</button>
+          <span class="quick" id="quick"></span>
+        </form>
+        <div id="verify-result" class="verify-result"></div>
+      </section>
+
+      <section>
+        <h2><span class="num">4</span> Why it can only help</h2>
+        <p class="lede">Three independent layers. Each one alone stops a hijacked agent from taking a single dollar.</p>
+        <div class="grid layers" id="layers"></div>
+      </section>
+    </main>
+
+    <footer>
+      <img src="./capy/capyguard.svg" alt="" width="40" height="40" />
+      <span>CapyGuard · built for ETHGlobal Agentic Markets · testnet only</span>
+      <a href="https://github.com/chinesepowered/hack-ethagent" target="_blank" rel="noopener">Source on GitHub</a>
+    </footer>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

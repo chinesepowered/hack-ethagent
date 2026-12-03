@@ -1,0 +1,33 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Matcha · CapyGuard risk officer",
+  "description": "Holds the guardian key. Runs every plan through the rulebook, executes capped rescues on Hedera, and escalates anything bigger to the owner. The vault it guards can only help the user.",
+  "image": "https://chinesepowered.github.io/hack-ethagent/capy/matcha.svg",
+  "services": [
+    {
+      "name": "ENS",
+      "endpoint": "matcha.capyguard.eth"
+    },
+    {
+      "name": "web",
+      "endpoint": "https://chinesepowered.github.io/hack-ethagent/"
+    }
+  ],
+  "active": true,
+  "x402Support": false,
+  "registrations": [
+    {
+      "agentRegistry": "eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e",
+      "agentId": 219
+    }
+  ],
+  "supportedTrust": [
+    "reputation"
+  ],
+  "capyguard": {
+    "role": "Risk officer",
+    "hederaAccount": "0.0.11718179",
+    "evmAddress": "0x707022ca997CE0AE09466baA7DEEc620C88eD754",
+    "crewTopic": "0.0.11718238"
+  }
+}

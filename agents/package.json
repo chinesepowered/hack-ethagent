@@ -1,0 +1,33 @@
+{
+  "name": "@capyguard/agents",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "The CapyGuard crew: Mochi (sentinel), Yuzu (strategist), Matcha (risk officer) and Caiman (the liquidator they defend against).",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "crew": "tsx src/crew.ts",
+    "setup:keys": "tsx scripts/00-keys.ts",
+    "setup:hedera": "tsx scripts/01-hedera-accounts.ts",
+    "deploy:hedera": "tsx scripts/02-deploy-hedera.ts",
+    "setup:market": "tsx scripts/03-open-positions.ts",
+    "setup:erc8004": "tsx scripts/04-erc8004.ts",
+    "setup:ens": "tsx scripts/05-ens.ts",
+    "setup:bloxchain": "tsx scripts/06-bloxchain.ts",
+    "demo": "tsx scripts/10-demo.ts"
+  },
+  "dependencies": {
+    "@bgd-labs/aave-address-book": "4.44.22",
+    "@bloxchain/contracts": "2.0.0",
+    "@bloxchain/sdk": "2.0.2",
+    "@hiero-ledger/sdk": "2.91.0",
+    "viem": "2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "4.23.15",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
