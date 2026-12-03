@@ -231,6 +231,7 @@ pnpm crew            # or: run the crew live against the real market
 - **Testnets only.** Collateral and debt are test tokens (`tHBAR`, `cUSD`) priced by the *live* HBAR/USD rate. Stress-test prices are pushed on-chain with `source = "stress-test"` and labelled as such everywhere.
 - **The oracle is centralized** (Mochi reports it). A production deployment would read Chainlink, Pyth or Supra on Hedera; the vault logic doesn't change.
 - **ENSIP-25, -26 and -28 are drafts**, implemented as specified at the time of writing.
+- **Messages #1–15 on the crew topic are from our first dry run.** It exposed a real flaw: an escalation nobody approved left Alice exposed, and Caiman liquidated her. We fixed it so that Matcha always rescues up to the cap *before* escalating the rest. The final run (#16–32) shows the fix working. The dashboard shows the final run by default; add `?since=1` to see everything.
 - Matcha's rulebook is a second line of defense, not the first: the guarantees that matter are enforced by the contracts.
 
 <p align="center"><img src="web/public/capy/matcha.svg" width="56" alt=""> <img src="web/public/capy/yuzu.svg" width="56" alt=""> <img src="web/public/capy/mochi.svg" width="56" alt=""></p>

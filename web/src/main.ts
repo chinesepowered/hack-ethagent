@@ -117,7 +117,8 @@ function positionCard(name: string, who: "alice" | "bob", p: { coll: number; deb
 // ------------------------------------------------------------------ crew feed (HCS)
 
 const seen = new Set<number>();
-const SINCE = Number(new URLSearchParams(location.search).get("since") ?? 0);
+// Default to the recorded stress test (?since=1 shows the topic's full history, including the earlier dry run).
+const SINCE = Number(new URLSearchParams(location.search).get("since") ?? D?.steps?.[0]?.observeSeq ?? 0);
 const liquidated = new Set<string>();
 async function refreshFeed() {
   const msgs = (await crewMessages(TOPIC, 60)).filter((m) => m.seq >= SINCE);
