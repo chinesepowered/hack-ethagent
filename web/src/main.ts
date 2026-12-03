@@ -81,7 +81,7 @@ async function refreshMarket() {
         <dt>Restores to</dt><dd>HF ${target.toFixed(2)}</dd>
         <dt>Per rescue</dt><dd>${fmt$(n18(policy[4]))}</dd>
         <dt>Per 24h</dt><dd>${fmt$(n18(policy[5]))} <span class="muted">(${fmt$(n18(remaining))} left)</span></dd>
-        <dt>Escalations</dt><dd>${proposals} filed for Alice to approve</dd>
+        <dt>Escalations</dt><dd>${proposals} filed · only Alice can approve</dd>
       </dl>
       <p class="muted" style="font-size:12.5px;margin:12px 0 0">The guardian can only repay Alice's debt or add to her collateral, only while she is at risk. There is no function that sends funds anywhere else.
       <a href="${H.contracts.CapyGuardVault.hashscan}" target="_blank" rel="noopener">Vault ↗</a></p>
@@ -93,12 +93,13 @@ function positionCard(name: string, who: "alice" | "bob", p: { coll: number; deb
   const cls = hf < 1 ? "bad" : hf < trigger ? "warn" : "ok";
   const pct = Math.max(0, Math.min(100, ((Math.min(hf, 2.2) - 0.8) / 1.4) * 100));
   const liqPrice = p.coll > 0 ? p.debt / (p.coll * 0.8) : 0;
-  const liquidated = D?.steps?.some?.((s: any) => s.liquidations?.some?.((k: any) => k.who === who));
   const tag = guarded
     ? `<span class="tag guarded">guarded by the crew</span>`
-    : liquidated
+    : liquidated.has(who)
       ? `<span class="tag liquidated">liquidated by Caiman</span>`
-      : `<span class="tag unguarded">no guardian</span>`;
+      : hf < 1
+        ? `<span class="tag liquidated">liquidatable</span>`
+        : `<span class="tag unguarded">no guardian</span>`;
   return `<div class="card">
     <h3><img src="${BASE}capy/${guarded ? "matcha" : "mochi"}.svg" width="28" height="28" alt="" style="${guarded ? "" : "filter:grayscale(1);opacity:.55"}"> ${name} ${tag}</h3>
     <div class="sub mono">${esc(H.accounts[who].hederaId)} · ${esc((H.accounts[who].evm as string).slice(0, 10))}…</div>
@@ -116,8 +117,11 @@ function positionCard(name: string, who: "alice" | "bob", p: { coll: number; deb
 // ------------------------------------------------------------------ crew feed (HCS)
 
 const seen = new Set<number>();
+const SINCE = Number(new URLSearchParams(location.search).get("since") ?? 0);
+const liquidated = new Set<string>();
 async function refreshFeed() {
-  const msgs = await crewMessages(TOPIC, 60);
+  const msgs = (await crewMessages(TOPIC, 60)).filter((m) => m.seq >= SINCE);
+  for (const m of msgs) if (m.kind === "liquidation" && m.pos) liquidated.add(m.pos);
   const feed = $("feed");
   const fresh = msgs.filter((m) => !seen.has(m.seq)).sort((a, b) => a.seq - b.seq);
   for (const m of fresh) {
@@ -215,9 +219,11 @@ async function verify(name: string) {
     }
   }
 
-  const img = avatar || `${BASE}capy/capyguard.svg`;
+  // Avatars are served from this site; fall back to the bundled copy if the record's host is down.
+  const local = `${BASE}capy/${(avatar.match(/capy\/([a-z]+)\.svg$/) ?? [, "capyguard"])[1]}.svg`;
+  const img = avatar || local;
   out.innerHTML = `<div class="card profile">
-      <img src="${esc(img)}" alt="">
+      <img src="${esc(img)}" alt="" onerror="this.onerror=null;this.src='${esc(local)}'">
       <h3>${esc(name)}</h3>
       <p>${esc(description || "No description record.")}</p>
       <a href="https://sepolia.app.ens.domains/${esc(name)}" target="_blank" rel="noopener">Open in the ENS app ↗</a>
@@ -255,7 +261,7 @@ function renderLayers() {
     <div class="card layer"><h3>🛡️ Account <span class="pill">Bloxchain · Sepolia</span></h3>
       <div class="sub">Alice's Aave position lives in a governed account. Matcha's role can sign one function.</div>
       <ul>
-        ${blox.allowed ? `<li class="ok">Matcha → <code>rescueRepay</code>: debt ${blox.allowed.debtBefore} → ${blox.allowed.debtAfter} USDC <a href="${blox.allowed.tx}" target="_blank">↗</a></li>` : `<li class="muted">setting up…</li>`}
+        ${blox.allowed ? `<li class="ok">Matcha → <code>rescueRepay</code>: Aave debt ${Number(blox.allowed.debtBefore).toFixed(2)} → ${Number(blox.allowed.debtAfter).toFixed(2)} USDC <a href="${blox.allowed.tx}" target="_blank">↗</a></li>` : `<li class="muted">setting up…</li>`}
         ${(blox.rejected ?? []).map((r: any) => `<li class="no">${esc(r.attempt)}: ${r.tx ? `<a href="${r.tx}" target="_blank">reverted on-chain ↗</a>` : esc(r.refusedBeforeSubmission ?? "refused")}</li>`).join("")}
         ${blox.account ? `<li class="muted">Account <a href="https://sepolia.etherscan.io/address/${blox.account}" target="_blank">${blox.account.slice(0, 10)}… ↗</a></li>` : ""}
       </ul>
@@ -265,6 +271,7 @@ function renderLayers() {
 // ------------------------------------------------------------------ boot
 
 function boot() {
+  if (new URLSearchParams(location.search).get("view") === "live") document.body.classList.add("live");
   const topic = $("topic-link") as HTMLAnchorElement;
   topic.textContent = TOPIC;
   topic.href = H.hcs.hashscan;

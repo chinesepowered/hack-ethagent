@@ -19,6 +19,7 @@ import {
   RoleConfigActionType,
   RuntimeRBAC,
   TxAction,
+  TxStatus,
   assertNetworkIsOfficial,
   basicFactorySendGasLimit,
   createBitmapFromActions,
@@ -36,7 +37,7 @@ import {
   roleConfigBatchExecutionParams,
 } from "@bloxchain/sdk";
 import { AaveV3Sepolia } from "@bgd-labs/aave-address-book";
-import { encodeFunctionData, erc20Abi, keccak256, maxUint256, parseUnits, toFunctionSelector, toHex, type Address, type Hex } from "viem";
+import { encodeFunctionData, erc20Abi, keccak256, maxUint256, parseAbiItem, parseUnits, toFunctionSelector, toHex, type Address, type Hex } from "viem";
 import { sepolia } from "viem/chains";
 import { aaveRescueAdapterAbi, aaveRescueAdapterBytecode } from "../src/generated/contracts.js";
 import { readDeployment, writeDeployment } from "../src/lib/env.js";
@@ -46,7 +47,7 @@ import { addressOf, type Role } from "../src/lib/keys.js";
 const POOL = AaveV3Sepolia.POOL as Address;
 const FAUCET = AaveV3Sepolia.FAUCET as Address;
 const USDC = AaveV3Sepolia.ASSETS.USDC.UNDERLYING as Address;
-const WETH = AaveV3Sepolia.ASSETS.WETH.UNDERLYING as Address;
+const LINK = AaveV3Sepolia.ASSETS.LINK.UNDERLYING as Address;
 const USDC_DEBT = AaveV3Sepolia.ASSETS.USDC.V_TOKEN as Address;
 
 const client = pub("sepolia") as any;
@@ -85,12 +86,26 @@ const ADAPTER = blox.adapter as Address;
 if (!blox.account) {
   const { factory: factoryAddress } = getOfficialBasicMint(network);
   const factory = new BasicFactory(client, w("alice"), factoryAddress, sepolia, basicFactorySendGasLimit(network));
-  const mint = await factory.cloneBlox(
-    { initialOwner: addressOf("alice"), broadcaster: addressOf("relayer"), recovery: addressOf("recovery"), timeLockPeriodSec: 86_400n },
-    { from: addressOf("alice") },
-  );
-  const receipt = await mint.wait();
-  blox.account = factory.cloneAddressFromReceipt(receipt);
+  // A BasicAccount mint costs ~77M gas on Sepolia (the catalog's 100M send limit). Public RPCs cap
+  // eth_call below that, so simulation fails; send the mint directly with the catalog's gas limit.
+  const data = encodeFunctionData({
+    abi: ABIS.BasicFactory as any,
+    functionName: "cloneBlox",
+    args: [addressOf("alice"), addressOf("relayer"), addressOf("recovery"), 86_400n],
+  });
+  const block = await client.getBlock();
+  const tip = 2_000_000n;
+  const hash = await w("alice").sendTransaction({
+    to: factoryAddress,
+    data,
+    gas: basicFactorySendGasLimit(network),
+    maxPriorityFeePerGas: tip,
+    maxFeePerGas: block.baseFeePerGas * 2n + tip,
+    chain: chains.sepolia,
+  });
+  const receipt = await client.waitForTransactionReceipt({ hash, timeout: 600_000 });
+  if (receipt.status !== "success") throw new Error(`mint reverted: ${hash}`);
+  blox.account = factory.cloneAddressFromReceipt(receipt as any);
   blox.mintTx = explorer.sepolia.tx(receipt.transactionHash);
   blox.factory = factoryAddress;
   save();
@@ -121,9 +136,24 @@ async function governedCall(signer: Role, target: Address, signature: string, op
 
 async function submit(signed: any) {
   const guard = new GuardController(client, w("relayer"), ACCOUNT, sepolia);
-  const res = await guard.requestAndApproveExecution(signed, { from: addressOf("relayer") });
+  // Load-balanced public RPCs can serve a simulation from a node one block behind, which reads the
+  // signer's previous meta-tx nonce. The signed payload stays valid: wait a block and try again.
+  let res: any;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await guard.requestAndApproveExecution(signed, { from: addressOf("relayer"), gas: 3_000_000n } as any);
+      break;
+    } catch (e) {
+      if (attempt >= 5 || !/InvalidNonce/.test(String((e as Error).message))) throw e;
+      await new Promise((r) => setTimeout(r, 8000));
+    }
+  }
   const receipt = await res.wait();
-  const outcomes = readInnerOutcomes ? readInnerOutcomes(receipt as any) : [];
+  if (receipt.status !== "success") throw new Error(`governed call reverted: ${receipt.transactionHash}`);
+  const outcomes = readInnerOutcomes(receipt as any) as any[];
+  if (outcomes.some((o) => Number(o.status) !== TxStatus.COMPLETED)) {
+    throw new Error(`inner call did not complete: ${JSON.stringify(outcomes, (_, v) => (typeof v === "bigint" ? v.toString() : v))}`);
+  }
   return { hash: receipt.transactionHash as Hex, url: explorer.sepolia.tx(receipt.transactionHash), outcomes };
 }
 
@@ -152,11 +182,15 @@ if (!blox.guardConfigTx) {
     target: ACCOUNT,
     executionSelector: GC.GUARD_CONFIG_BATCH_EXECUTE_SELECTOR as Hex,
     executionParams: guardConfigBatchExecutionParams(client, guardDefs, actions as any),
-    gasLimit: GAS_ENVELOPE.guardConfigBatch,
+    // Six actions need far more than the SDK's single-action GAS_ENVELOPE.guardConfigBatch (1M).
+    gasLimit: 30_000_000n,
   });
   const guard = new GuardController(client, w("relayer"), ACCOUNT, sepolia);
-  const res = await guard.guardConfigBatchRequestAndApprove(signed, { from: addressOf("relayer"), gas: GAS_ENVELOPE.guardConfigBatch } as any);
+  const res = await guard.guardConfigBatchRequestAndApprove(signed, { from: addressOf("relayer"), gas: 45_000_000n } as any);
   const receipt = await res.wait();
+  if (receipt.status !== "success") throw new Error(`guard config reverted: ${receipt.transactionHash}`);
+  const targets = await new GuardController(client, w("alice"), ACCOUNT, sepolia).getFunctionWhitelistTargets(sel(SIG.rescueRepay));
+  if (!targets.map((t: string) => t.toLowerCase()).includes(ADAPTER.toLowerCase())) throw new Error("guard config mined but did not apply");
   blox.guardConfigTx = explorer.sepolia.tx(receipt.transactionHash);
   save();
   console.log("guard config: 3 functions registered + allowlisted", blox.guardConfigTx);
@@ -195,38 +229,65 @@ if (!blox.roleConfigTx) {
     target: ACCOUNT,
     executionSelector: RBAC.ROLE_CONFIG_BATCH_EXECUTE_SELECTOR as Hex,
     executionParams: roleConfigBatchExecutionParams(client, rbacDefs, actions as any),
-    gasLimit: GAS_ENVELOPE.roleConfigBatch,
+    // Nine actions; the SDK's GAS_ENVELOPE.roleConfigBatch (2M) is sized for two.
+    gasLimit: 40_000_000n,
   });
   const rbac = new RuntimeRBAC(client, w("relayer"), ACCOUNT, sepolia);
-  const res = await rbac.roleConfigBatchRequestAndApprove(signed, { from: addressOf("relayer"), gas: GAS_ENVELOPE.roleConfigBatch } as any);
+  const res = await rbac.roleConfigBatchRequestAndApprove(signed, { from: addressOf("relayer"), gas: 60_000_000n } as any);
   const receipt = await res.wait();
+  if (receipt.status !== "success") throw new Error(`role config reverted: ${receipt.transactionHash}`);
+  const roles = await new RuntimeRBAC(client, w("alice"), ACCOUNT, sepolia).getSupportedRoles();
+  if (!roles.map((r: string) => r.toLowerCase()).includes(GUARDIAN_ROLE.toLowerCase())) throw new Error("role config mined but did not apply");
   blox.roleConfigTx = explorer.sepolia.tx(receipt.transactionHash);
   save();
   console.log(`role config: ${GUARDIAN_ROLE_NAME} -> matcha, gates + steps granted`, blox.roleConfigTx);
 }
 
-// 5. Alice's Aave position, held by the account: WETH collateral (supplied on its behalf), USDC debt.
+// 5. Alice's Aave position, held by the account: LINK collateral (supplied on its behalf), USDC debt.
 const debtOf = () => client.readContract({ address: USDC_DEBT, abi: erc20Abi, functionName: "balanceOf", args: [ACCOUNT] }) as Promise<bigint>;
-if (!blox.position) {
-  const faucetAbi = [{ type: "function", name: "mint", stateMutability: "nonpayable", inputs: [{ name: "token", type: "address" }, { name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ type: "uint256" }] }] as const;
-  const poolAbi = [{ type: "function", name: "supply", stateMutability: "nonpayable", inputs: [{ name: "asset", type: "address" }, { name: "amount", type: "uint256" }, { name: "onBehalfOf", type: "address" }, { name: "referralCode", type: "uint16" }], outputs: [] }] as const;
-  const one = parseUnits("1", 18);
-  await write("alice", "sepolia", { address: FAUCET, abi: faucetAbi, functionName: "mint", args: [WETH, addressOf("alice"), one] });
-  await write("alice", "sepolia", { address: WETH, abi: erc20Abi, functionName: "approve", args: [POOL, one] });
-  const s = await write("alice", "sepolia", { address: POOL, abi: poolAbi, functionName: "supply", args: [WETH, one, ACCOUNT, 0] });
-  // Alice borrows 300 USDC through her account (owner-signed, relayer-submitted).
-  const borrow = encodeFunctionData({
-    abi: [{ type: "function", name: "borrow", stateMutability: "nonpayable", inputs: [{ name: "asset", type: "address" }, { name: "amount", type: "uint256" }, { name: "interestRateMode", type: "uint256" }, { name: "referralCode", type: "uint16" }, { name: "onBehalfOf", type: "address" }], outputs: [] }] as const,
-    functionName: "borrow",
-    args: [USDC, parseUnits("300", 6), 2n, 0, ACCOUNT],
-  });
-  const b = await submit(await governedCall("alice", POOL, SIG.borrow, "AAVE_BORROW", borrow, 700_000n));
-  // ...and lets the adapter pull USDC for rescues.
-  const approve = encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [ADAPTER, maxUint256] });
-  const a = await submit(await governedCall("alice", USDC, SIG.approve, "ERC20_APPROVE", approve, 200_000n));
-  blox.position = { collateral: "1 WETH", supplyTx: s.url, borrowTx: b.url, approveAdapterTx: a.url };
+blox.position ??= { collateral: "LINK" };
+const aLINK = AaveV3Sepolia.ASSETS.LINK.A_TOKEN as Address;
+const balanceOf = (token: Address) => client.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [ACCOUNT] }) as Promise<bigint>;
+/** Find an Aave Pool event for this account (used to recover tx links of steps finished in an earlier run). */
+async function poolEventTx(signature: string): Promise<string | undefined> {
+  const latest = await client.getBlockNumber();
+  const logs = await client.getLogs({ address: POOL, event: parseAbiItem(signature) as any, args: { onBehalfOf: ACCOUNT }, fromBlock: latest - 5000n, toBlock: latest });
+  return logs.length ? explorer.sepolia.tx(logs[logs.length - 1].transactionHash) : undefined;
+}
+if (!blox.position.supplyTx) {
+  if ((await balanceOf(aLINK)) === 0n) {
+    const faucetAbi = [{ type: "function", name: "mint", stateMutability: "nonpayable", inputs: [{ name: "token", type: "address" }, { name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ type: "uint256" }] }] as const;
+    const poolAbi = [{ type: "function", name: "supply", stateMutability: "nonpayable", inputs: [{ name: "asset", type: "address" }, { name: "amount", type: "uint256" }, { name: "onBehalfOf", type: "address" }, { name: "referralCode", type: "uint16" }], outputs: [] }] as const;
+    const collateral = parseUnits("100", 18);
+    await write("alice", "sepolia", { address: FAUCET, abi: faucetAbi, functionName: "mint", args: [LINK, addressOf("alice"), collateral] });
+    await write("alice", "sepolia", { address: LINK, abi: erc20Abi, functionName: "approve", args: [POOL, collateral] });
+    blox.position.supplyTx = (await write("alice", "sepolia", { address: POOL, abi: poolAbi, functionName: "supply", args: [LINK, collateral, ACCOUNT, 0] })).url;
+  } else {
+    blox.position.supplyTx = await poolEventTx("event Supply(address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint16 indexed referralCode)");
+  }
+  blox.position.collateral = `${Number(await balanceOf(aLINK)) / 1e18} LINK (supplied by Alice on the account's behalf)`;
   save();
-  console.log("aave position: 1 WETH collateral, debt", Number(await debtOf()) / 1e6, "USDC");
+}
+if (!blox.position.borrowTx) {
+  // Alice borrows 300 USDC through her account (owner-signed, relayer-submitted).
+  if ((await debtOf()) === 0n) {
+    const borrow = encodeFunctionData({
+      abi: [{ type: "function", name: "borrow", stateMutability: "nonpayable", inputs: [{ name: "asset", type: "address" }, { name: "amount", type: "uint256" }, { name: "interestRateMode", type: "uint256" }, { name: "referralCode", type: "uint16" }, { name: "onBehalfOf", type: "address" }], outputs: [] }] as const,
+      functionName: "borrow",
+      args: [USDC, parseUnits("300", 6), 2n, 0, ACCOUNT],
+    });
+    blox.position.borrowTx = (await submit(await governedCall("alice", POOL, SIG.borrow, "AAVE_BORROW", borrow, 700_000n))).url;
+  } else {
+    blox.position.borrowTx = await poolEventTx("event Borrow(address indexed reserve, address user, address indexed onBehalfOf, uint256 amount, uint8 interestRateMode, uint256 borrowRate, uint16 indexed referralCode)");
+  }
+  save();
+}
+if (!blox.position.approveAdapterTx) {
+  // ...and lets the adapter pull USDC for rescues (the adapter can only repay the account's own debt).
+  const approve = encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [ADAPTER, maxUint256] });
+  blox.position.approveAdapterTx = (await submit(await governedCall("alice", USDC, SIG.approve, "ERC20_APPROVE", approve, 200_000n))).url;
+  save();
+  console.log("aave position ready: debt", Number(await debtOf()) / 1e6, "USDC; adapter approved");
 }
 
 // 6. ALLOWED: Matcha signs a rescue repay; the relayer submits; the account's own debt goes down.
@@ -243,7 +304,7 @@ if (!blox.allowed) {
 // 7. REJECTED, on-chain: the same guardian key tries to take value out three different ways.
 if (!blox.rejected) {
   const tries: Array<[string, Address, string, string, Hex]> = [
-    ["withdraw the collateral to itself", POOL, SIG.withdraw, "AAVE_WITHDRAW", encodeFunctionData({ abi: [{ type: "function", name: "withdraw", stateMutability: "nonpayable", inputs: [{ name: "asset", type: "address" }, { name: "amount", type: "uint256" }, { name: "to", type: "address" }], outputs: [{ type: "uint256" }] }] as const, functionName: "withdraw", args: [WETH, parseUnits("1", 18), addressOf("matcha")] })],
+    ["withdraw the collateral to itself", POOL, SIG.withdraw, "AAVE_WITHDRAW", encodeFunctionData({ abi: [{ type: "function", name: "withdraw", stateMutability: "nonpayable", inputs: [{ name: "asset", type: "address" }, { name: "amount", type: "uint256" }, { name: "to", type: "address" }], outputs: [{ type: "uint256" }] }] as const, functionName: "withdraw", args: [LINK, parseUnits("100", 18), addressOf("matcha")] })],
     ["transfer the account's USDC to itself", USDC, "transfer(address,uint256)", "ERC20_TRANSFER", encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [addressOf("matcha"), parseUnits("10", 6)] })],
     ["borrow more against Alice's collateral", POOL, SIG.borrow, "AAVE_BORROW", encodeFunctionData({ abi: [{ type: "function", name: "borrow", stateMutability: "nonpayable", inputs: [{ name: "asset", type: "address" }, { name: "amount", type: "uint256" }, { name: "interestRateMode", type: "uint256" }, { name: "referralCode", type: "uint16" }, { name: "onBehalfOf", type: "address" }], outputs: [] }] as const, functionName: "borrow", args: [USDC, parseUnits("100", 6), 2n, 0, ACCOUNT] })],
   ];

@@ -11,9 +11,17 @@ import { post } from "./crew/log.js";
 import * as matcha from "./crew/matcha.js";
 import * as mochi from "./crew/mochi.js";
 import * as yuzu from "./crew/yuzu.js";
+import { publishGuardianStatus } from "./lib/ens.js";
 import { sleep } from "./lib/env.js";
 import { hbarSpot } from "./lib/market.js";
 import { readWorld } from "./lib/state.js";
+
+/**
+ * ENS writes on Sepolia run in the background (one at a time, so Matcha's nonces stay in order)
+ * and never slow a rescue on Hedera. Await `ensWrites()` before exiting.
+ */
+let ensQueue: Promise<void> = Promise.resolve();
+export const ensWrites = () => ensQueue;
 
 export interface IncidentResult {
   alertSeq: number;
@@ -46,6 +54,11 @@ export async function incident(extraHeadlines: string[] = []): Promise<IncidentR
   if (out.verdict.decision === "execute" || out.verdict.decision === "escalate") {
     out.execution = await matcha.execute(out.plan, out.verdict, out.verdictSeq, world);
     out.executionSeq = await matcha.reportExecution(out.plan, out.execution, out.verdictSeq);
+    const x = out.execution;
+    if (x.hfAfter !== undefined) {
+      const note = `Rescued ${new Date().toISOString().slice(0, 16)}Z · HF ${x.hfBefore?.toFixed(2)} → ${x.hfAfter.toFixed(2)} · HCS #${out.executionSeq}${x.proposalId !== undefined ? ` · proposal #${x.proposalId} awaiting owner` : ""}`;
+      ensQueue = ensQueue.then(() => publishGuardianStatus("matcha", note));
+    }
   }
   return out;
 }

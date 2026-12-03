@@ -10,12 +10,13 @@
 //   5. All clear    live price restored
 import { encodeFunctionData, parseUnits } from "viem";
 import { capyGuardVaultAbi, mockTokenAbi } from "../src/generated/contracts.js";
-import { incident } from "../src/crew.js";
+import { ensWrites, incident } from "../src/crew.js";
 import { hunt } from "../src/crew/caiman.js";
 import { post } from "../src/crew/log.js";
 import * as matcha from "../src/crew/matcha.js";
 import * as mochi from "../src/crew/mochi.js";
-import { writeDeployment, sleep } from "../src/lib/env.js";
+import { env, readDeployment, writeDeployment, sleep } from "../src/lib/env.js";
+import { REPUTATION_REGISTRY, reputationRegistryAbi } from "../src/generated/erc8004.js";
 import { sendExpectingRevert, write } from "../src/lib/evm.js";
 import { addressOf } from "../src/lib/keys.js";
 import { hbarSpot } from "../src/lib/market.js";
@@ -115,6 +116,18 @@ banner("5. All clear: live price restored");
 const t3 = await mochi.reportPrice((await hbarSpot()).price, "coingecko");
 const clear = await incident();
 step("all-clear", { oracleTx: t3.url, observeSeq: clear.alertSeq });
+// Alice rates her guardian in the ERC-8004 Reputation Registry on Hedera (she is not its owner, so
+// this is genuine third-party feedback, not self-promotion).
+const matchaId = BigInt(readDeployment("hedera-testnet").erc8004.agents.matcha.agentId);
+const fb = await write("alice", "hedera", {
+  address: REPUTATION_REGISTRY,
+  abi: reputationRegistryAbi,
+  functionName: "giveFeedback",
+  args: [matchaId, 100n, 0, "rescue", "capyguard", env.dashboardUrl, "", "0x0000000000000000000000000000000000000000000000000000000000000000"],
+});
+const fbSeq = await post("mochi", "status", `Alice rated Matcha 100/100 for today's rescues in the ERC-8004 Reputation Registry on Hedera (agent #${matchaId}).`, { tx: fb.hash });
+step("reputation", { tx: fb.url, seq: fbSeq, agentId: Number(matchaId), value: 100 });
+await ensWrites();
 const end = await readWorld();
 run.finishedAt = new Date().toISOString();
 run.final = { alice: end.positions.alice, bob: end.positions.bob, budget: end.budget };

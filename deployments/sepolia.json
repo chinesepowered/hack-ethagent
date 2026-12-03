@@ -8,7 +8,6 @@
     "parent": {
       "name": "capyguard.eth",
       "resolver": "0x7B22D63DCb9F75e8FFC1bDeDdD442c6D9bE0B8fE",
-      "secret": "0x4641df3603b5abdf3f677bfc8e04727b91fae9c9e753c1b516b56dbbfd373381",
       "commitTx": "https://sepolia.etherscan.io/tx/0x367efb17027269f5de3f4517dbdd5efd85ddfc547b7d0216f123bd034bd81396",
       "registerTx": "https://sepolia.etherscan.io/tx/0x9ea7d23ab021990a0660ded50f66aefa367dee4ed61a448023e390d3ad2886cc",
       "setParentTx": "https://sepolia.etherscan.io/tx/0x4eaf03525bff84957900d8faf2cd3d8ea0237abf4c9730de0c0775ccee69ff3d"
@@ -35,6 +34,66 @@
         "registerTx": "https://sepolia.etherscan.io/tx/0xaeecf59f063cc330fc301307bc2fa0deb396948650948b35616a1f2188d4d5fb",
         "grantStatusTx": "https://sepolia.etherscan.io/tx/0xb8a0228feebbe9d36498f7a97cb0d6037fb327052e134a035307b16ea75488a8"
       }
+    },
+    "alice": {
+      "name": "alice.capyguard.eth",
+      "resolver": "0x42c8b2Aa3475F948428A3620c47633AB7411d25b",
+      "delegatedKey": "capyguard.status",
+      "delegate": "matcha.capyguard.eth",
+      "registerTx": "https://sepolia.etherscan.io/tx/0x5fcc99d73083abf05943caf316bf36d4772e5acc9ceb5c6cc7be7d73fdca9a1a",
+      "grantTx": "https://sepolia.etherscan.io/tx/0xc8b62f50ef2cbfa2ef7138c2eb0cefe0e59e93676a7d7d3072da721d86036f6f",
+      "firstStatusTx": "https://sepolia.etherscan.io/tx/0x749ccbfd797f2690764a8fdd2558ba8955fa1b3366423644558a141712dfca0d",
+      "rejected": {
+        "setDescription": {
+          "tx": "https://sepolia.etherscan.io/tx/0xac16880774a7a3e1b41ad7f294e8f0b1b9e75f031263873862d721c085b9f0bc",
+          "reverted": true
+        },
+        "setEthAddress": {
+          "tx": "https://sepolia.etherscan.io/tx/0x6e7059b7b963ca3a1dcd4d906300a70a2ec7d0f2cfcade1499031725a71ca0fc",
+          "reverted": true
+        }
+      }
     }
+  },
+  "bloxchain": {
+    "adapter": "0x6dd5650f25dae55c0a3a08469bddbd44d398d856",
+    "adapterTx": "https://sepolia.etherscan.io/tx/0x89909caac623d7898220890c4d43adce98c2d924e3fd0e6e072396c59613e5bd",
+    "account": "0x1362Bffa237C7121590D653A361e5cb3332c2f6C",
+    "mintTx": "https://sepolia.etherscan.io/tx/0x0d66dc089c68cba23145c5e5497267b32b65e6d09d1120b087e623d0231f0114",
+    "factory": "0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8",
+    "guardConfigTx": "https://sepolia.etherscan.io/tx/0x882f3f9a0d0d2a325e85ab84487c17c50719b1745350bd16efca152508b0564c",
+    "roleConfigTx": "https://sepolia.etherscan.io/tx/0xc0be34f6b35f10c46388e3cbdfbc9696bc9fd165ecd3704388ea761b0399106e",
+    "position": {
+      "collateral": "200.00264495253535 LINK (supplied by Alice on the account's behalf)",
+      "supplyTx": "https://sepolia.etherscan.io/tx/0xf3fa044152b484d98fc94f0048e4830c6695fa322459078f58dd82a15cdea688",
+      "borrowTx": "https://sepolia.etherscan.io/tx/0xa5a2b29690e135a7bfa97105c94e18e0060acc222660ef2458e2f72651c708d2",
+      "approveAdapterTx": "https://sepolia.etherscan.io/tx/0x0a9326155ea31d1a9c4c5699727888b565701abfd1d72433c3cb91f18c31e71e"
+    },
+    "allowed": {
+      "action": "Matcha \u2192 AaveRescueAdapter.rescueRepay(USDC, 25)",
+      "tx": "https://sepolia.etherscan.io/tx/0xe515e2f95f89a3b7b55f38b28d051a36d569b074f2c8cf23ae2df4672768a5cb",
+      "debtBefore": 300.000436,
+      "debtAfter": 275.000511
+    },
+    "rejected": [
+      {
+        "attempt": "Matcha tries to withdraw the collateral to itself",
+        "tx": "https://sepolia.etherscan.io/tx/0xd0bf8cece07fac66de5f8580770e9d80d6936bc1ec4638e01c353244a18cbd5d",
+        "reverted": true,
+        "reason": "ResourceNotFound(0x69328dec00000000000000000000000000000000000000000000000000000000)"
+      },
+      {
+        "attempt": "Matcha tries to transfer the account's USDC to itself",
+        "tx": "https://sepolia.etherscan.io/tx/0xdf24d6907ec65e10db09126f700edb0adb65bf6132fed7a0da1a04700832b2f0",
+        "reverted": true,
+        "reason": "NoPermission(0x2fb5aEbF4B701D6b05964027B531df95109d537b)"
+      },
+      {
+        "attempt": "Matcha tries to borrow more against Alice's collateral",
+        "tx": "https://sepolia.etherscan.io/tx/0x2cfbc7485e2d03d73a38b75565141bfc3e1dff15efec3d504d9528c657caa02a",
+        "reverted": true,
+        "reason": "SignerNotAuthorized(0x707022ca997CE0AE09466baA7DEEc620C88eD754)"
+      }
+    ]
   }
 }
