@@ -125,7 +125,7 @@ h2 { font-size: 24px; margin: 0 0 4px; display: flex; align-items: center; gap: 
 .checks li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; background: var(--card); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow); font-size: 14px; }
 .checks .icon { font-size: 18px; }
 .checks .std { font-size: 11px; font-weight: 800; color: var(--teal); text-transform: uppercase; letter-spacing: 0.05em; }
-.checks .detail { color: var(--muted); font-size: 12.5px; margin-top: 2px; word-break: break-all; }
+.checks .detail { color: var(--muted); font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }
 
 .layer h3 .pill { margin-left: auto; }
 .layer ul { padding-left: 18px; margin: 8px 0 0; line-height: 1.55; font-size: 14px; }
@@ -165,7 +165,7 @@ body.live .hf .big { font-size: 26px; }
 body.live .hf .bar, body.live .hf .bar-labels { grid-column: 1 / -1; }
 body.live .kv { font-size: 13px; gap: 3px 12px; }
 body.live .crew-legend { display: none; }
-body.live .feed { max-height: 560px; }
+body.live .feed { max-height: max(560px, calc(100vh - 232px)); }
 body.live footer { display: none; }
 body.live .positions .card:nth-child(3) { display: none; }
 body.live .positions .card .sub { margin-bottom: 4px; }
