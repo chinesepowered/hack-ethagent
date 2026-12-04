@@ -153,6 +153,8 @@ ENS is how anyone, a wallet, a dApp or another agent, finds the crew, verifies i
 - **ENSIP-28 (accounts the agent operates):** `accounts[296]` and `accounts[11155111]` list the agent's accounts on Hedera and Sepolia, each with an EIP-712 consent signed by that account ([`ownedAccountRecords`](agents/src/lib/ens.ts#L78)).
 - **Verified live, no hard-coded values.** The dashboard's *Verify an agent by its name* panel resolves through the ENSv2 Universal Resolver from your browser, checks the ENSIP-25 link against the Hedera registry, verifies every ENSIP-28 consent signature with `verifyTypedData`, and shows the EAC-written records ([`chain.ts`](web/src/chain.ts#L122)).
 
+<p align="center"><img src="docs/media/submission/screenshot-3-ens-verify-matcha.png" width="860" alt="The dashboard verifying matcha.capyguard.eth live: ENSv2 resolution, ENSIP-25, 26 and 28 records, the ERC-8004 link back from Hedera and the status record the agent writes itself, all green"></p>
+
 | Name (Sepolia, ENSv2) | Owner | Resolver | Highlights |
 |---|---|---|---|
 | [capyguard.eth](https://sepolia.app.ens.domains/capyguard.eth) | operator | `0x7B22D63DCb9F75e8FFC1bDeDdD442c6D9bE0B8fE` | subregistry [`0x27fcb796…`](https://sepolia.etherscan.io/address/0x27fcb796587930904c3B28392f3c96800e07a6cE), [registration](https://sepolia.etherscan.io/tx/0x9ea7d23ab021990a0660ded50f66aefa367dee4ed61a448023e390d3ad2886cc) |
@@ -225,6 +227,7 @@ pnpm crew            # or: run the crew live against the real market
 | [`agents/scripts/`](agents/scripts) | idempotent setup and demo scripts, numbered in run order |
 | [`web/`](web) | the static dashboard (Vite + viem): mirror node + ENSv2, no backend |
 | [`deployments/`](deployments) | every address, topic id and transaction from our testnet deployment |
+| [`docs/media/`](docs/media) | the demo video and, in [`submission/`](docs/media/submission), the logo, cover and screenshots |
 
 ## Honest notes
 
